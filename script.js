@@ -3,6 +3,9 @@ const EERSTE_BETAALDAG = new Date(2027, 0, 11);
 const DAGEN_TUSSEN_BETAALDAGEN = 28;
 const AANTAL_BETAALDAGEN = 520; // ongeveer 40 jaar vooruit
 
+// Betaaldagen met medewerkerskorting (elk jaar aanvullen)
+const KORTING_DAGEN = ['2027-02-08', '2027-05-03', '2027-07-26', '2027-11-15'];
+
 let paydays = berekenBetaaldagen();
 let confettiTriggered = false;
 
@@ -13,7 +16,8 @@ function berekenBetaaldagen() {
         date.setDate(date.getDate() + i * DAGEN_TUSSEN_BETAALDAGEN);
         const maand = String(date.getMonth() + 1).padStart(2, '0');
         const dag = String(date.getDate()).padStart(2, '0');
-        return { datum: `${date.getFullYear()}-${maand}-${dag}`, personeelskorting: false };
+        const datum = `${date.getFullYear()}-${maand}-${dag}`;
+        return { datum, personeelskorting: KORTING_DAGEN.includes(datum) };
     });
 }
 
