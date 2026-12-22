@@ -1,31 +1,35 @@
-// Laad betaaldagen uit JSON
-let paydaysData = null;
+// Vanaf deze maandag wordt er elke 4 weken uitbetaald
+const EERSTE_BETAALDAG = new Date(2027, 0, 11);
+const DAGEN_TUSSEN_BETAALDAGEN = 28;
+const AANTAL_BETAALDAGEN = 520; // ongeveer 40 jaar vooruit
+
+let paydays = berekenBetaaldagen();
 let confettiTriggered = false;
 
+// Bereken de betaaldagen (YYYY-MM-DD) vanaf de eerste betaaldag
+function berekenBetaaldagen() {
+    return Array.from({ length: AANTAL_BETAALDAGEN }, (_, i) => {
+        const date = new Date(EERSTE_BETAALDAG);
+        date.setDate(date.getDate() + i * DAGEN_TUSSEN_BETAALDAGEN);
+        const maand = String(date.getMonth() + 1).padStart(2, '0');
+        const dag = String(date.getDate()).padStart(2, '0');
+        return { datum: `${date.getFullYear()}-${maand}-${dag}`, personeelskorting: false };
+    });
+}
+
+// Voeg de vaste betaaldagen van 2026 uit JSON toe
 async function loadPaydays() {
     try {
         const response = await fetch('payday.json');
-        paydaysData = await response.json();
+        const data = await response.json();
+        paydays = [...data.betaaldagen_2026, ...paydays];
     } catch (error) {
         console.error('Fout bij laden betaaldagen:', error);
     }
 }
 
-// Bepaal volgende betaaldag op basis van JSON data
+// Bepaal volgende betaaldag
 function getNextPayday() {
-    if (!paydaysData || !paydaysData.betaaldagen_2026) {
-        // Fallback naar 25e als JSON niet beschikbaar is
-        const today = new Date();
-        const currentYear = today.getFullYear();
-        const currentMonth = today.getMonth();
-        const currentDay = today.getDate();
-        let paydayDate = new Date(currentYear, currentMonth, 25);
-        if (currentDay >= 25) {
-            paydayDate = new Date(currentYear, currentMonth + 1, 25);
-        }
-        return paydayDate;
-    }
-
     const now = new Date();
     const currentHour = now.getHours();
     const currentMinute = now.getMinutes();
@@ -38,7 +42,7 @@ function getNextPayday() {
     const today = new Date(year, month, day);
 
     // Zoek eerste betaaldag die nog moet komen
-    for (let payday of paydaysData.betaaldagen_2026) {
+    for (let payday of paydays) {
         const paydayDateString = payday.datum;
         
         // Parse betaaldag correct uit YYYY-MM-DD format
@@ -79,10 +83,6 @@ function getNextPayday() {
 
 // Krijg de volgende betaaldag data inclusief personeelskorting
 function getNextPaydayData() {
-    if (!paydaysData || !paydaysData.betaaldagen_2026) {
-        return { datum: null, personeelskorting: false };
-    }
-
     const now = new Date();
     const currentHour = now.getHours();
     const currentMinute = now.getMinutes();
@@ -94,7 +94,7 @@ function getNextPaydayData() {
     const today = new Date(year, month, day);
 
     // Zoek eerste betaaldag die nog moet komen (zelfde logica als getNextPayday)
-    for (let payday of paydaysData.betaaldagen_2026) {
+    for (let payday of paydays) {
         const paydayDateString = payday.datum;
         
         // Parse betaaldag correct uit YYYY-MM-DD format
@@ -134,8 +134,6 @@ function formatDate(date) {
 
 // Check of betalingen in uitvoering zijn (tussen 07:30 en 12:00)
 function isPaymentInProgress() {
-    if (!paydaysData || !paydaysData.betaaldagen_2026) return false;
-    
     const now = new Date();
     const currentHour = now.getHours();
     const currentMinute = now.getMinutes();
@@ -143,7 +141,7 @@ function isPaymentInProgress() {
     const todayString = now.toISOString().split('T')[0];
     
     // Check of vandaag een betaaldatum is
-    for (let payday of paydaysData.betaaldagen_2026) {
+    for (let payday of paydays) {
         if (payday.datum === todayString) {
             const paymentStart = 7 * 60 + 30; // 07:30
             const paymentEnd = 12 * 60; // 12:00
